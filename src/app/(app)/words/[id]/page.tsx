@@ -8,7 +8,7 @@ import { WordForm } from "@/components/WordForm";
 import { isId } from "@/lib/api";
 import { getDb } from "@/lib/db/client";
 import { getWord } from "@/lib/db/words";
-import { getUser } from "@/lib/session";
+import { requireUser } from "@/lib/session";
 
 export default async function WordPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
@@ -16,7 +16,7 @@ export default async function WordPage({ params, searchParams }: {
 }) {
   const { id } = await params;
   const { edit } = await searchParams;
-  const user = (await getUser())!;
+  const user = await requireUser();
   const word = isId(id) ? await getWord(await getDb(), user.id, id) : null;
   if (!word) notFound();
 

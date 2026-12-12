@@ -2,10 +2,10 @@ import Link from "next/link";
 import { GeminiKey } from "@/components/GeminiKey";
 import { Page } from "@/components/Masthead";
 import { SignOutButton } from "@/components/SignOutButton";
-import { getUser } from "@/lib/session";
+import { requireUser } from "@/lib/session";
 
 export default async function AccountPage() {
-  const user = (await getUser())!;
+  const user = await requireUser();
   return (
     <Page title="Account">
       <div className="flex items-center gap-4">

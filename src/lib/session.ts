@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { getAuth } from "./auth";
 
 export async function getUser() {
@@ -7,4 +8,9 @@ export async function getUser() {
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: requestHeaders });
   return session?.user ?? null;
+}
+
+/** For pages that need a signed-in user. Each page asks for itself: it can run before its layout has redirected. */
+export async function requireUser() {
+  return (await getUser()) ?? redirect("/signin");
 }
