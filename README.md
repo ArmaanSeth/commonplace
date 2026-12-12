@@ -67,5 +67,6 @@ Every other feature, including the multiple-choice quizzes, works without it.
 
 Offline use, password reset by email.
 
-Dictionary meanings come from https://dictionaryapi.dev (content from Wiktionary, CC BY-SA).
+Dictionary meanings come from https://dictionaryapi.dev, or from https://en.wiktionary.org when that
+fails (content from Wiktionary, CC BY-SA).
 Example sentences come from https://tatoeba.org (CC BY 2.0 FR).

@@ -43,7 +43,7 @@ Next 16 differs from older versions; its docs are in `node_modules/next/dist/doc
 
 **Word of the day.** `src/lib/daily.ts` holds a built-in list (no outside service, same word for everyone). The browser picks by its own local date, so the server's time zone never matters. Changing the list's order or length changes which word falls on which day.
 
-**Lookup.** `src/lib/dictionary.ts` gets meanings from dictionaryapi.dev and examples from Tatoeba. Either can be missing or down, and manual entry must keep working.
+**Lookup.** `src/lib/dictionary.ts` gets meanings from dictionaryapi.dev (Wiktionary's own API as backup, because the first can fail from Vercel) and examples from Tatoeba. Either can be missing or down, and manual entry must keep working.
 
 ## Product decisions
 

@@ -56,22 +56,79 @@ export class LookupError extends Error {
   }
 }
 
+type WiktionaryGroup = {
+  partOfSpeech?: string;
+  definitions?: { definition?: string; examples?: string[] }[];
+};
+
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', nbsp: " " };
+
+/** Wiktionary answers in HTML; this keeps the words. */
+function plain(html: string) {
+  return html
+    .replace(/<(style|script)[^>]*>[\s\S]*?<\/\1>/g, "")
+    .split(/<(?:ol|ul|dl)\b/)[0] // Sub-senses and quotations listed under a definition.
+    .replace(/<[^>]+>/g, "")
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&(\w+);/g, (entity, name) => ENTITIES[name] ?? entity)
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Puts a Wiktionary response into the shape `toMeanings` reads. */
+export function fromWiktionary(body: { en?: WiktionaryGroup[] }): Entry[] {
+  return [
+    {
+      meanings: (body.en ?? []).map((group) => ({
+        partOfSpeech: group.partOfSpeech?.toLowerCase(),
+        definitions: (group.definitions ?? []).flatMap((item) => {
+          const definition = plain(item.definition ?? "").slice(0, 1000);
+          const example = plain(item.examples?.[0] ?? "");
+          // Editors leave requests where an example is missing.
+          const usable = example.length <= 300 && !/can we (add|verify)/i.test(example);
+          return definition ? [{ definition, example: usable ? example : undefined }] : [];
+        }),
+      })),
+    },
+  ];
+}
+
+const sources = [
+  {
+    name: "dictionaryapi.dev",
+    url: (word: string) => `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`,
+    read: (body: unknown) => toMeanings(body as Entry[]),
+  },
+  {
+    name: "Wiktionary",
+    url: (word: string) => `https://en.wiktionary.org/api/rest_v1/page/definition/${encodeURIComponent(word.replace(/ /g, "_"))}`,
+    read: (body: unknown) => toMeanings(fromWiktionary(body as { en?: WiktionaryGroup[] })),
+  },
+];
+
+/** Asks each source in turn until one has the word. */
 async function fetchMeanings(word: string) {
-  const unavailable = () => new LookupError("The dictionary isn't responding. You can type the meaning yourself.", 502);
-  let response: Response;
-  try {
-    response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`, {
-      signal: AbortSignal.timeout(8000),
-    });
-  } catch {
-    throw unavailable();
+  let missing = false;
+  for (const source of sources) {
+    try {
+      const response = await fetch(source.url(word), {
+        // Wikimedia refuses requests that don't say what they are.
+        headers: { "user-agent": "Commonplace/0.1 (vocabulary app)" },
+        signal: AbortSignal.timeout(5000),
+      });
+      if (response.ok) {
+        const meanings = source.read(await response.json());
+        if (meanings.length) return meanings;
+      }
+      if (response.ok || response.status === 404) missing = true;
+      else console.warn(`${source.name} answered ${response.status}`);
+    } catch (error) {
+      console.warn(`${source.name} failed:`, (error as Error).message);
+    }
   }
-  const missing = new LookupError("No dictionary entry found. You can type the meaning yourself.", 404);
-  if (response.status === 404) throw missing;
-  if (!response.ok) throw unavailable();
-  const meanings = toMeanings(await response.json().catch(() => []));
-  if (!meanings.length) throw missing;
-  return meanings;
+  throw missing
+    ? new LookupError("No dictionary entry found. You can type the meaning yourself.", 404)
+    : new LookupError("The dictionary isn't responding. You can type the meaning yourself.", 502);
 }
 
 /**
