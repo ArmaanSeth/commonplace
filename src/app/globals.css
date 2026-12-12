@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+/* A personal lexicon: plum ink on cool white. Words are set in serif, the app around them in sans. */
+@theme {
+  --color-paper: #f7f5f8;
+  --color-surface: #ffffff;
+  --color-ink: #211b2a;
+  --color-muted: #655e70;
+  --color-faint: #958e9f;
+  --color-line: #e6e1e9;
+  --color-wash: #f2ecf4;
+  --color-plum: #572952;
+  --color-plum-dark: #3f1c3c;
+  --color-lilac: #dcc6dd;
+  --color-good: #23694a;
+  --color-bad: #a52f3e;
+  --font-sans: var(--font-schibsted), system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), Georgia, serif;
+}
+
+:root { color-scheme: light; }
+
+body { background: var(--color-paper); color: var(--color-ink); }
+
+h1, h2 { text-wrap: balance; }
+
+::selection { background: var(--color-lilac); color: var(--color-ink); }
+
+:focus-visible { outline: 2px solid var(--color-plum); outline-offset: 2px; }
+
+@layer components {
+  .sheet { @apply rounded-2xl border border-line bg-surface; }
+  /* The plum panel a word is displayed on. */
+  .plate { @apply rounded-3xl bg-plum px-6 py-8 text-white sm:px-9 sm:py-10; }
+  .plate :focus-visible { outline-color: #fff; }
+  .headword { @apply font-serif leading-[1.05] font-light tracking-tight break-words; }
+  .field { @apply w-full rounded-xl border border-line bg-surface px-4 py-3 text-base placeholder:text-faint hover:border-faint focus:border-plum; }
+  .btn { @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-plum px-6 py-3 font-semibold text-white enabled:hover:bg-plum-dark disabled:cursor-default disabled:bg-line disabled:text-muted; }
+  a.btn:hover { @apply bg-plum-dark; }
+  .btn-soft { @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-line bg-surface px-6 py-3 font-semibold text-plum enabled:hover:border-plum disabled:cursor-default disabled:text-faint; }
+  a.btn-soft:hover { @apply border-plum; }
+  .link { @apply cursor-pointer font-medium text-plum underline decoration-plum/30 underline-offset-4 hover:decoration-plum disabled:cursor-default disabled:text-faint disabled:no-underline; }
+  .chip { @apply cursor-pointer rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap text-muted hover:bg-wash aria-pressed:bg-ink aria-pressed:text-white; }
+}
