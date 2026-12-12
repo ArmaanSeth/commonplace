@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/client";
+import { lookUp as findMeanings } from "@/lib/dictionary";
 import { normalizeTerm } from "@/lib/text";
 import type { Meaning, Word } from "@/lib/types";
 
@@ -57,7 +58,7 @@ export function WordForm({ word, initialTerm = "", saved = [] }: {
     setError("");
     setMessage("");
     try {
-      const found = await api<Meaning[]>(`/api/dictionary?word=${encodeURIComponent(term.trim())}`);
+      const found = await findMeanings(normalizeTerm(term));
       // Keep anything already typed.
       setMeanings((list) => [...list.filter((m) => m.definition.trim()), ...found.map(toDraft)].slice(0, 10));
       setMessage("Filled from the dictionary. Edit or remove anything you don't want.");

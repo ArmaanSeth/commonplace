@@ -112,8 +112,8 @@ async function fetchMeanings(word: string) {
   for (const source of sources) {
     try {
       const response = await fetch(source.url(word), {
-        // Wikimedia refuses requests that don't say what they are.
-        headers: { "user-agent": "Commonplace/0.1 (vocabulary app)" },
+        // Wikimedia wants servers to say what they are. Browsers already do.
+        headers: typeof window === "undefined" ? { "user-agent": "Commonplace/0.1 (vocabulary app)" } : undefined,
         signal: AbortSignal.timeout(5000),
       });
       if (response.ok) {
@@ -132,6 +132,9 @@ async function fetchMeanings(word: string) {
 }
 
 /**
+ * Run this in the browser. The dictionaries limit requests by address, and a host like Vercel
+ * shares its addresses with many other apps, so lookups from the server get turned away.
+ *
  * Meanings from the dictionary, with example sentences filled in where it has none.
  * The sentence service is slow and answers one request at a time, so bulk work can leave it for later.
  */

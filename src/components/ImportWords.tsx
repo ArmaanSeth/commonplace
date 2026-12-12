@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/client";
+import { lookUp } from "@/lib/dictionary";
 import { parseImport, type Found } from "@/lib/import";
 import { normalizeTerm } from "@/lib/text";
-import type { Meaning, Word } from "@/lib/types";
+import type { Word } from "@/lib/types";
 import { Page } from "./Masthead";
 
 type Row = Found & { id: number; checked: boolean };
@@ -86,7 +87,7 @@ export function ImportWords({ saved }: { saved: string[] }) {
         try {
           const meanings = row.definition
             ? [{ definition: row.definition }]
-            : await api<Meaning[]>(`/api/dictionary?word=${encodeURIComponent(term)}&examples=0`);
+            : await lookUp(term, { withSentences: false });
           const word = await api<Word>("/api/words", "POST", { term, meanings, source: "Imported" });
           if (word.meanings.every((meaning) => !meaning.examples.length)) queue.current.push(word.id);
           added++;
