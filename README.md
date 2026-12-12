@@ -21,6 +21,11 @@ kept in `.data/`. Deleting that folder erases your local words.
 npm test
 ```
 
+## Import
+
+Account → Import words accepts pasted notes (one word per line, optionally `word - meaning`) and links
+to Google searches or dictionary pages, such as the list Chrome on Android makes when you share tabs.
+
 ## Deploy (Vercel + Neon)
 
 1. Push this repository to GitHub.

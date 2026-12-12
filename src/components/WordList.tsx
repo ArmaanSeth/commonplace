@@ -132,7 +132,10 @@ export function WordList({ words }: { words: Word[] }) {
         <div className="plate space-y-4">
           <h2 className="headword text-4xl">Start your dictionary</h2>
           <p className="max-w-sm text-lilac">Every word you look up and save is kept here, ready to quiz you on.</p>
-          <Link href="/words/new" className="btn-soft">Look up your first word</Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/words/new" className="btn-soft">Look up your first word</Link>
+            <Link href="/import" className="btn-soft">Import a list</Link>
+          </div>
         </div>
       )}
     </Page>

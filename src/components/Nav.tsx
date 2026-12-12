@@ -15,7 +15,7 @@ const links = [
 export function Nav() {
   const path = usePathname();
   // Single words belong to the list they came from.
-  const current = links.some((link) => link.href === path) ? path : path.startsWith("/words/") ? "/" : path;
+  const current = links.some((link) => link.href === path) ? path : path.startsWith("/words/") ? "/" : path === "/import" ? "/account" : path;
 
   return (
     <>

@@ -74,9 +74,12 @@ async function fetchMeanings(word: string) {
   return meanings;
 }
 
-/** Meanings from the dictionary, with example sentences filled in where it has none. */
-export async function lookUp(word: string) {
-  const [meanings, examples] = await Promise.all([fetchMeanings(word), fetchExamples(word)]);
+/**
+ * Meanings from the dictionary, with example sentences filled in where it has none.
+ * The sentence service is slow and answers one request at a time, so bulk work can leave it for later.
+ */
+export async function lookUp(word: string, { withSentences = true } = {}) {
+  const [meanings, examples] = await Promise.all([fetchMeanings(word), withSentences ? fetchExamples(word) : []]);
   // Sentences don't say which meaning they use. A word that can be an adjective usually is one.
   const target = meanings.find((meaning) => meaning.partOfSpeech === "adjective") ?? meanings[0];
   if (meanings.every((meaning) => !meaning.examples.length)) target.examples = examples;

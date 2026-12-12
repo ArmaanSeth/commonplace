@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { GeminiKey } from "@/components/GeminiKey";
 import { Page } from "@/components/Masthead";
 import { SignOutButton } from "@/components/SignOutButton";
@@ -18,6 +19,11 @@ export default async function AccountPage() {
       </div>
       <div className="sheet divide-y divide-line">
         <GeminiKey userId={user.id} />
+        <section className="space-y-3 p-5 sm:p-7">
+          <h2 className="font-serif text-2xl">Import</h2>
+          <p className="text-[0.95rem] text-muted">Add many words at once from your notes or search tabs.</p>
+          <Link href="/import" className="btn-soft w-full">Import words</Link>
+        </section>
         <section className="space-y-3 p-5 sm:p-7">
           <h2 className="font-serif text-2xl">Backup</h2>
           <p className="text-[0.95rem] text-muted">Download all your words.</p>
