@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import { normalizeTerm } from "@/lib/text";
 import type { Word } from "@/lib/types";
 import { Familiarity } from "./Familiarity";
 import { Page } from "./Masthead";
+import { WordPeek } from "./WordPeek";
 import { partLabel } from "./Senses";
 
 const sorts = {
@@ -31,6 +32,28 @@ export function WordList({ words }: { words: Word[] }) {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<keyof typeof sorts>("newest");
   const query = normalizeTerm(useDeferredValue(search));
+  const [peek, setPeek] = useState<Word>();
+  // Press and hold a word to preview it. The click that ends a hold must not open the word.
+  const hold = useRef<{ timer?: number; x: number; y: number; touch: boolean; done: boolean }>({ x: 0, y: 0, touch: false, done: false });
+
+  function show(word: Word) {
+    window.clearTimeout(hold.current.timer);
+    hold.current.done = true;
+    navigator.vibrate?.(10);
+    setPeek(word);
+  }
+
+  function press(event: React.PointerEvent, word: Word) {
+    window.clearTimeout(hold.current.timer);
+    hold.current = { x: event.clientX, y: event.clientY, touch: event.pointerType === "touch", done: false };
+    if (event.button === 0) hold.current.timer = window.setTimeout(() => show(word), 450);
+  }
+
+  function move(event: React.PointerEvent) {
+    if (Math.hypot(event.clientX - hold.current.x, event.clientY - hold.current.y) > 10) window.clearTimeout(hold.current.timer);
+  }
+
+  const release = () => window.clearTimeout(hold.current.timer);
 
   const results = query
     ? words
@@ -79,7 +102,7 @@ export function WordList({ words }: { words: Word[] }) {
 
       {words.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p className="text-sm text-muted">{query ? `${results.length} of ${words.length}` : words.length} {words.length === 1 ? "word" : "words"}</p>
+          <p className="text-sm text-muted">{query ? `${results.length} of ${words.length}` : words.length} {words.length === 1 ? "word" : "words"}. Press and hold one to preview it.</p>
           {!query && words.length > 1 && (
             <div role="group" aria-label="Sort" className="-mx-1 flex max-w-full overflow-x-auto p-1">
               {(Object.keys(sorts) as (keyof typeof sorts)[]).map((key) => (
@@ -99,7 +122,25 @@ export function WordList({ words }: { words: Word[] }) {
               (score === 3 && word.meanings.find((m) => m.definition.toLowerCase().includes(query))) || word.meanings[0];
             return (
               <li key={word.id}>
-                <Link href={`/words/${word.id}`} onClick={() => countLookup(word.id)} className="block px-5 py-4 hover:bg-wash focus-visible:-outline-offset-2 sm:px-7">
+                <Link
+                  href={`/words/${word.id}`}
+                  onClick={(event) => {
+                    if (hold.current.done) return event.preventDefault();
+                    countLookup(word.id);
+                  }}
+                  onPointerDown={(event) => press(event, word)}
+                  onPointerMove={move}
+                  onPointerUp={release}
+                  onPointerCancel={release}
+                  onPointerLeave={release}
+                  onContextMenu={(event) => {
+                    // A long press on a phone; a right-click keeps the browser's menu.
+                    if (!hold.current.touch) return;
+                    event.preventDefault();
+                    show(word);
+                  }}
+                  className="block px-5 py-4 select-none hover:bg-wash focus-visible:-outline-offset-2 sm:px-7 [-webkit-touch-callout:none]"
+                >
                   <span className="flex items-center justify-between gap-3">
                     <span className="min-w-0 font-serif text-[1.7rem] leading-tight break-words">
                       {word.term}
@@ -138,6 +179,7 @@ export function WordList({ words }: { words: Word[] }) {
           </div>
         </div>
       )}
+      <WordPeek word={peek} onClose={() => setPeek(undefined)} onOpen={(word) => countLookup(word.id)} />
     </Page>
   );
 }

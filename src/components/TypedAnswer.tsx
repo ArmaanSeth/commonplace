@@ -76,7 +76,7 @@ export function TypedAnswer({ question, userId, saving, saveError, onNext, onSki
             </p>
             {grade.verdict === "close" && grade.explanation && <p>{grade.explanation}</p>}
           </div>
-          {grade.verdict !== "correct" && <Senses meanings={question.meanings} />}
+          <Senses meanings={question.meanings} />
           <button className="link" onClick={() => setCounted(!counted)}>
             {counted ? "Counted as right. Count it as wrong instead" : "Counted as wrong. Count it as right instead"}
           </button>

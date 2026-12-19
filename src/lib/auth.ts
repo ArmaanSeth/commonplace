@@ -19,6 +19,8 @@ export function createAuth(db: Db) {
           },
         }
       : {},
+    // Each check would otherwise be a database query. A signed-out session can linger this long.
+    session: { cookieCache: { enabled: true, maxAge: 5 * 60 } },
     // Database storage, because serverless instances don't share memory.
     rateLimit: { storage: "database" },
   });

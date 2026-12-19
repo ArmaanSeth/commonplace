@@ -8,7 +8,13 @@ export type Question = {
   term: string;
   meanings: Meaning[];
   prompt: string;
-} & ({ options: string[]; answerIndex: number } | { options?: undefined; answerIndex?: undefined });
+} & (
+  // `notes[i]` is shown under option i once answered: the word for a meaning, the meaning for a word.
+  | { options: string[]; notes: string[]; answerIndex: number }
+  | { options?: undefined; notes?: undefined; answerIndex?: undefined }
+);
+
+type Option = { text: string; note: string };
 
 const OPTIONS = 4;
 const key = (text: string) => normalizeTerm(text).replace(/[.!?;,]+$/, "");
@@ -37,13 +43,17 @@ function others(target: Word, words: Word[], partOfSpeech: string, random: () =>
   return [...usable.filter(same), ...usable.filter((w) => !same(w))];
 }
 
-function choices(answer: string, wrong: string[], random: () => number) {
-  const seen = new Set([key(answer)]);
-  const distinct = wrong.filter((text) => !seen.has(key(text)) && seen.add(key(text)));
+function choices(answer: Option, wrong: Option[], random: () => number) {
+  const seen = new Set([key(answer.text)]);
+  const distinct = wrong.filter(({ text }) => !seen.has(key(text)) && seen.add(key(text)));
   if (distinct.length < OPTIONS - 1) return null;
-  const options = shuffle([answer, ...distinct.slice(0, OPTIONS - 1)], random);
-  return { options, answerIndex: options.indexOf(answer) };
+  const picked = shuffle([answer, ...distinct.slice(0, OPTIONS - 1)], random);
+  return { options: picked.map((o) => o.text), notes: picked.map((o) => o.note), answerIndex: picked.indexOf(answer) };
 }
+
+/** A word's meaning, preferring the given part of speech. */
+const meaningOf = (word: Word, partOfSpeech: string) =>
+  (word.meanings.find((m) => m.partOfSpeech === partOfSpeech) ?? word.meanings[0]).definition;
 
 const blankable = (word: Word) =>
   word.meanings.flatMap((meaning) =>
@@ -59,8 +69,11 @@ export function makeQuestion(word: Word, type: QuizType, words: Word[], random =
     const found = blankable(word);
     if (!found.length) return null;
     const { text, meaning } = pick(found, random);
-    const wrong = others(word, words, meaning.partOfSpeech, random).map((w) => w.term);
-    const set = choices(word.term, wrong, random);
+    const wrong = others(word, words, meaning.partOfSpeech, random).map((w) => ({
+      text: w.term,
+      note: meaningOf(w, meaning.partOfSpeech),
+    }));
+    const set = choices({ text: word.term, note: meaning.definition }, wrong, random);
     return set && { ...base, prompt: blankTerm(text, word.term), ...set };
   }
 
@@ -70,16 +83,17 @@ export function makeQuestion(word: Word, type: QuizType, words: Word[], random =
   const hide = (text: string) => blankTerm(text, word.term);
 
   if (type === "meaning-to-word") {
-    const set = choices(word.term, wrong.map((w) => w.term), random);
+    const options = wrong.map((w) => ({ text: w.term, note: meaningOf(w, meaning.partOfSpeech) }));
+    const set = choices({ text: word.term, note: meaning.definition }, options, random);
     return set && { ...base, prompt: hide(meaning.definition), ...set };
   }
 
   const definitions = wrong.map((w) => {
     const same = w.meanings.filter((m) => m.partOfSpeech === meaning.partOfSpeech);
     const other = pick(same.length ? same : w.meanings, random);
-    return blankTerm(other.definition, w.term);
+    return { text: blankTerm(other.definition, w.term), note: w.term };
   });
-  const set = choices(hide(meaning.definition), definitions, random);
+  const set = choices({ text: hide(meaning.definition), note: word.term }, definitions, random);
   return set && { ...base, prompt: word.term, ...set };
 }
 

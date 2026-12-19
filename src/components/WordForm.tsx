@@ -9,7 +9,8 @@ import { normalizeTerm } from "@/lib/text";
 import type { Meaning, Word } from "@/lib/types";
 
 // Examples are edited as one line each in a textarea.
-type Draft = { partOfSpeech: string; definition: string; examples: string };
+// `auto` marks meanings filled from the dictionary and not edited since.
+type Draft = { partOfSpeech: string; definition: string; examples: string; auto?: boolean };
 
 const blank: Draft = { partOfSpeech: "", definition: "", examples: "" };
 const toDraft = (m: Meaning): Draft => ({ ...m, examples: m.examples.join("\n") });
@@ -37,15 +38,20 @@ export function WordForm({ word, initialTerm = "", saved = [] }: {
   const [existingId, setExistingId] = useState<string>();
 
   const edit = (index: number, change: Partial<Draft>) =>
-    setMeanings((list) => list.map((m, i) => (i === index ? { ...m, ...change } : m)));
+    setMeanings((list) => list.map((m, i) => (i === index ? { ...m, ...change, auto: false } : m)));
 
   function report(caught: unknown) {
     setError(caught instanceof Error ? caught.message : "Something went wrong.");
     setExistingId(caught instanceof ApiError ? caught.body.existingId : undefined);
   }
 
+  // Only the latest lookup may fill the form.
+  const latest = useRef(0);
+  const typed = (list: Draft[]) => list.filter((m) => !m.auto && m.definition.trim());
+
   async function lookUp() {
     if (!term.trim()) return;
+    const request = ++latest.current;
     const known = !word && saved.find((entry) => entry.term === normalizeTerm(term));
     if (known) {
       setLooking(true);
@@ -59,10 +65,13 @@ export function WordForm({ word, initialTerm = "", saved = [] }: {
     setMessage("");
     try {
       const found = await findMeanings(normalizeTerm(term));
-      // Keep anything already typed.
-      setMeanings((list) => [...list.filter((m) => m.definition.trim()), ...found.map(toDraft)].slice(0, 10));
+      if (request !== latest.current) return;
+      // Keep what the person typed; replace what an earlier lookup filled in.
+      setMeanings((list) => [...typed(list), ...found.map((m) => ({ ...toDraft(m), auto: true }))].slice(0, 10));
       setMessage("Filled from the dictionary. Edit or remove anything you don't want.");
     } catch (caught) {
+      if (request !== latest.current) return;
+      setMeanings((list) => (typed(list).length ? typed(list) : [blank]));
       report(caught);
     }
     setOpen(true);
@@ -86,7 +95,7 @@ export function WordForm({ word, initialTerm = "", saved = [] }: {
     const body = {
       term,
       source,
-      meanings: meanings.map((m) => ({ ...m, examples: m.examples.split("\n") })),
+      meanings: meanings.map(({ partOfSpeech, definition, examples }) => ({ partOfSpeech, definition, examples: examples.split("\n") })),
     };
     try {
       if (word) {

@@ -233,9 +233,16 @@ function QuestionCard({ userId, question, onDone }: {
                     <span className="grid size-8 shrink-0 place-items-center rounded-full bg-wash font-serif italic" aria-hidden>
                       {isAnswer ? "✓" : isWrong ? "✗" : "abcd"[index]}
                     </span>
-                    <span className="min-w-0 font-serif text-xl leading-snug break-words">
-                      {option}
-                      {isAnswer && <span className="sr-only"> (correct answer)</span>}
+                    <span className="min-w-0">
+                      <span className="block font-serif text-xl leading-snug break-words">
+                        {option}
+                        {isAnswer && <span className="sr-only"> (correct answer)</span>}
+                      </span>
+                      {answered && question.notes[index] && (
+                        <span className={`mt-1 block break-words text-muted ${question.type === "word-to-meaning" ? "font-serif text-lg italic" : "text-sm"}`}>
+                          {question.notes[index]}
+                        </span>
+                      )}
                     </span>
                   </button>
                 </li>

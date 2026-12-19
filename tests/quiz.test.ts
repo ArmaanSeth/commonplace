@@ -142,3 +142,17 @@ describe("grading with Gemini", () => {
     await expect(gradeAnswer("k", input, reply(200, { candidates: [] }))).rejects.toThrow("couldn't be read");
   });
 });
+
+describe("notes under options", () => {
+  it("pair each option with its word or meaning", () => {
+    const meaningOf = new Map(catalogue.map((w) => [w.term, w.meanings[0].definition]));
+    for (const type of ["word-to-meaning", "meaning-to-word", "fill-blank"] as const) {
+      const question = makeQuestion(catalogue[0], type, catalogue, seeded())!;
+      question.options!.forEach((option, i) => {
+        const note = question.notes![i];
+        if (type === "word-to-meaning") expect(meaningOf.get(note)).toBe(option);
+        else expect(note).toBe(meaningOf.get(option));
+      });
+    }
+  });
+});
