@@ -1,10 +1,12 @@
-import { containsTerm } from "./text";
+import { containsTerm, normalizeTerm } from "./text";
 import type { Meaning } from "./types";
 
 type Entry = {
   meanings?: {
     partOfSpeech?: string;
-    definitions?: { definition?: string; example?: string }[];
+    definitions?: { definition?: string; example?: string; synonyms?: string[]; antonyms?: string[] }[];
+    synonyms?: string[];
+    antonyms?: string[];
   }[];
 };
 
@@ -144,4 +146,54 @@ export async function lookUp(word: string, { withSentences = true } = {}) {
   const target = meanings.find((meaning) => meaning.partOfSpeech === "adjective") ?? meanings[0];
   if (meanings.every((meaning) => !meaning.examples.length)) target.examples = examples;
   return meanings;
+}
+
+/** Synonyms and antonyms the dictionary lists for a word, lowercased. */
+export function toRelated(entries: Entry[]) {
+  const groups = entries.flatMap((entry) => entry.meanings ?? []);
+  const gather = (pick: (item: { synonyms?: string[]; antonyms?: string[] }) => string[] | undefined) =>
+    [...new Set(groups.flatMap((group) => [group, ...(group.definitions ?? [])]).flatMap((item) => pick(item) ?? []).map(normalizeTerm))];
+  return { similar: gather((item) => item.synonyms), opposite: gather((item) => item.antonyms) };
+}
+
+type Datamuse = { word: string }[];
+
+/** Datamuse (free, no key; built on WordNet) has far more synonyms than the dictionary. */
+async function datamuse(query: string) {
+  const response = await fetch(`https://api.datamuse.com/words?${query}`, { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error(`Datamuse answered ${response.status}`);
+  return ((await response.json()) as Datamuse).map((item) => item.word);
+}
+
+async function dictionaryRelations(word: string) {
+  const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`, {
+    signal: AbortSignal.timeout(8000),
+  });
+  if (response.ok) return toRelated(await response.json());
+  if (response.status === 404) return { similar: [], opposite: [] };
+  throw new Error(`dictionaryapi.dev answered ${response.status}`);
+}
+
+/**
+ * What a word is similar or opposite to, from the dictionary and Datamuse together. "Means like"
+ * results are included, closest first, because rarer words seldom name each other as synonyms.
+ * Run in the browser, like `lookUp`. Null when a source couldn't be asked, so it can be tried again.
+ */
+export async function fetchRelated(word: string) {
+  const term = encodeURIComponent(word);
+  try {
+    const [dictionary, synonyms, alike, antonyms] = await Promise.all([
+      dictionaryRelations(word),
+      datamuse(`rel_syn=${term}&max=50`),
+      datamuse(`ml=${term}&max=40`),
+      datamuse(`rel_ant=${term}&max=20`),
+    ]);
+    const unique = (list: string[]) => [...new Set(list.map(normalizeTerm))].filter((t) => t && t !== normalizeTerm(word));
+    return {
+      similar: unique([...dictionary.similar, ...synonyms, ...alike]),
+      opposite: unique([...dictionary.opposite, ...antonyms]),
+    };
+  } catch {
+    return null;
+  }
 }

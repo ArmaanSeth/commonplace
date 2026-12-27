@@ -2,12 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Familiarity } from "@/components/Familiarity";
 import { FindExamples } from "@/components/FindExamples";
+import { Related } from "@/components/Related";
 import { Page } from "@/components/Masthead";
 import { Senses } from "@/components/Senses";
 import { WordForm } from "@/components/WordForm";
 import { isId } from "@/lib/api";
 import { getDb } from "@/lib/db/client";
-import { getWord } from "@/lib/db/words";
+import { getWord, listLinks, listTerms } from "@/lib/db/words";
 import { requireUser } from "@/lib/session";
 
 export default async function WordPage({ params, searchParams }: {
@@ -17,7 +18,8 @@ export default async function WordPage({ params, searchParams }: {
   const { id } = await params;
   const { edit } = await searchParams;
   const user = await requireUser();
-  const word = isId(id) ? await getWord(await getDb(), user.id, id) : null;
+  const db = await getDb();
+  const word = isId(id) ? await getWord(db, user.id, id) : null;
   if (!word) notFound();
 
   if (edit) {
@@ -28,6 +30,7 @@ export default async function WordPage({ params, searchParams }: {
     );
   }
 
+  const [terms, links] = await Promise.all([listTerms(db, user.id), listLinks(db, user.id)]);
   const added = new Date(word.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const times = (n: number) => (n === 1 ? "once" : `${n} times`);
 
@@ -43,6 +46,7 @@ export default async function WordPage({ params, searchParams }: {
         </header>
         <Senses meanings={word.meanings} />
         {word.meanings.every((meaning) => !meaning.examples.length) && <FindExamples id={word.id} />}
+        <Related word={word} terms={terms} links={links} />
         <div className="space-y-1 px-1 text-sm text-muted">
           <p>Added {added}{word.source && <>, from <em className="font-serif text-base">{word.source}</em></>}.</p>
           <p>Looked up {times(word.lookupCount)}. In quizzes, {word.correctCount} right and {word.wrongCount} wrong.</p>

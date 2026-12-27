@@ -1,10 +1,10 @@
 import { ImportWords } from "@/components/ImportWords";
 import { getDb } from "@/lib/db/client";
-import { listWords } from "@/lib/db/words";
+import { listTerms } from "@/lib/db/words";
 import { requireUser } from "@/lib/session";
 
 export default async function ImportPage() {
   const user = await requireUser();
-  const saved = (await listWords(await getDb(), user.id)).map(({ term }) => term);
+  const saved = (await listTerms(await getDb(), user.id)).map(({ id, term }) => ({ id, term }));
   return <ImportWords saved={saved} />;
 }

@@ -8,6 +8,7 @@ import { normalizeTerm } from "@/lib/text";
 import type { Word } from "@/lib/types";
 import { Familiarity } from "./Familiarity";
 import { Page } from "./Masthead";
+import { ViewSwitch } from "./ViewSwitch";
 import { WordPeek } from "./WordPeek";
 import { partLabel } from "./Senses";
 
@@ -77,13 +78,8 @@ export function WordList({ words }: { words: Word[] }) {
     router.push(`/words/${first.id}`);
   }
 
-  // Guide words, as at the head of a dictionary page: the first and last word in the book.
-  const alphabetical = words.map((word) => word.term).sort((a, b) => a.localeCompare(b));
-  const guide =
-    alphabetical.length > 1 ? `${alphabetical[0]} – ${alphabetical.at(-1)}` : undefined;
-
   return (
-    <Page title="Your words" aside={guide}>
+    <Page title="Your words" aside={<ViewSwitch current="list" />}>
       <form onSubmit={openFirst} role="search" className="relative">
         <svg viewBox="0 0 24 24" className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-faint" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden>
           <path d="M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm4.5 10.5L20 20" />

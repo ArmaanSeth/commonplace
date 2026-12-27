@@ -1,5 +1,5 @@
 import { bigint, boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import type { Meaning, QuizType } from "../types";
+import type { LinkKind, Meaning, QuizType, Relations } from "../types";
 
 const at = (name: string) => timestamp(name, { withTimezone: true });
 const createdAt = () => at("created_at").notNull().defaultNow();
@@ -94,6 +94,9 @@ export const words = pgTable(
     correctCount: integer("correct_count").notNull().default(0),
     wrongCount: integer("wrong_count").notNull().default(0),
     lastReviewedAt: at("last_reviewed_at"),
+    // The dictionary's synonyms and antonyms, fetched once, so later words can be linked to this one.
+    related: jsonb("related").$type<Relations & { version?: number }>(),
+    relatedCheckedAt: at("related_checked_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -135,3 +138,23 @@ export const userPreferences = pgTable("user_preferences", {
   questionCount: integer("question_count").notNull(),
   updatedAt: updatedAt(),
 });
+
+/** A similar or opposite pairing between two of a user's words. Stored once, smaller id first. */
+export const wordLinks = pgTable(
+  "word_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    wordA: uuid("word_a")
+      .notNull()
+      .references(() => words.id, { onDelete: "cascade" }),
+    wordB: uuid("word_b")
+      .notNull()
+      .references(() => words.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<LinkKind>().notNull(),
+    // Unlinked by the person: kept so automatic linking never brings it back.
+    hidden: boolean("hidden").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("word_links_pair_idx").on(t.userId, t.wordA, t.wordB)],
+);

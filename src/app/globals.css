@@ -12,6 +12,8 @@
   --color-plum: #572952;
   --color-plum-dark: #3f1c3c;
   --color-lilac: #dcc6dd;
+  /* Opposite words, set against plum for similar ones. */
+  --color-counter: #2f5d8a;
   --color-good: #23694a;
   --color-bad: #a52f3e;
   --font-sans: var(--font-schibsted), system-ui, sans-serif;

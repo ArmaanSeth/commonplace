@@ -15,6 +15,20 @@
       "when": 1797070786319,
       "tag": "0001_lowercase_words",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798357483013,
+      "tag": "0002_word_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798359891279,
+      "tag": "0003_auto_links",
+      "breakpoints": true
     }
   ]
 }

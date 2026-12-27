@@ -43,6 +43,8 @@ Next 16 differs from older versions; its docs are in `node_modules/next/dist/doc
 
 **Word of the day.** `src/lib/daily.ts` holds a built-in list (no outside service, same word for everyone). The browser picks by its own local date, so the server's time zone never matters. Changing the list's order or length changes which word falls on which day.
 
+**Related words.** `word_links` stores one row per pair (smaller id first) with a kind, similar or opposite; `linkWords` checks both words belong to the user. The word page draws them with `WordGraph.tsx`, a hand-written force simulation (`src/lib/force.ts`) in the Neo4j style: drag, pan, pinch or wheel zoom, tap to select, expand to pull in more links. Links are made automatically: `RelationSync` (mounted in the app layout) fetches each unchecked word's synonyms, antonyms and "means like" words from dictionaryapi.dev and Datamuse in the browser, once (raise `RELATIONS_VERSION` to recheck all words after changing sources), and `saveRelations` stores them on the word and links matches in both directions. Unlinking sets `hidden` so automatic linking never brings a link back.
+
 **Lookup.** Runs in the browser: the dictionaries rate-limit by address, and Vercel's shared addresses got 429s. `src/lib/dictionary.ts` gets meanings from dictionaryapi.dev (Wiktionary's own API as backup, in case the first fails) and examples from Tatoeba. Either can be missing or down, and manual entry must keep working.
 
 ## Product decisions

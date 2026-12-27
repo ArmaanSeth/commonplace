@@ -1,12 +1,17 @@
 import { Nav } from "@/components/Nav";
+import { RelationSync } from "@/components/RelationSync";
+import { getDb } from "@/lib/db/client";
+import { listUnchecked } from "@/lib/db/words";
 import { requireUser } from "@/lib/session";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  await requireUser();
+  const user = await requireUser();
+  const unchecked = await listUnchecked(await getDb(), user.id);
   return (
     <>
       <Nav />
       <main className="pb-32 sm:pb-20">{children}</main>
+      <RelationSync words={unchecked} />
     </>
   );
 }

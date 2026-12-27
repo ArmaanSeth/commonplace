@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { QUIZ_TYPES } from "./types";
+import { LINK_KINDS, QUIZ_TYPES } from "./types";
 
 const meaning = z.object({
   partOfSpeech: z.string().trim().max(40).default(""),
@@ -26,3 +26,9 @@ export const answerInput = z.object({
   mode: z.enum(QUIZ_TYPES),
   correct: z.boolean(),
 });
+
+export const linkInput = z.object({ otherId: z.uuid(), kind: z.enum(LINK_KINDS) });
+export const unlinkInput = z.object({ otherId: z.uuid() });
+
+const relatedTerms = z.array(z.string().trim().max(100)).max(300);
+export const relationsInput = z.object({ similar: relatedTerms, opposite: relatedTerms });

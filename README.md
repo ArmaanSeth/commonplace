@@ -25,6 +25,8 @@ npm test
 
 Account → Import words accepts pasted notes (one word per line, optionally `word - meaning`) and links
 to Google searches or dictionary pages, such as the list Chrome on Android makes when you share tabs.
+It also restores a CSV or JSON file from Account → Backup, into the same account or another one:
+words, meanings, examples and sources come back unchanged, and JSON brings related-word links too.
 
 ## Deploy (Vercel + Neon)
 

@@ -28,3 +28,15 @@ export const DEFAULT_PREFERENCES: Preferences = {
   quizTypes: ["word-to-meaning", "meaning-to-word"],
   questionCount: 10,
 };
+
+export const LINK_KINDS = ["similar", "opposite"] as const;
+export type LinkKind = (typeof LINK_KINDS)[number];
+
+/** A pairing between two of the user's words, by id. */
+export type Link = { a: string; b: string; kind: LinkKind };
+
+/** Words listed as similar or opposite, lowercased. */
+export type Relations = { similar: string[]; opposite: string[] };
+
+/** Raised when the sources change, so every word is checked again. */
+export const RELATIONS_VERSION = 2;
