@@ -51,6 +51,10 @@ export function AllWordsGraph({ terms, links }: { terms: Term[]; links: WordLink
   peekRef.current = peek;
   const peekBox = useRef<HTMLDivElement>(null);
   const inBox = useRef(false);
+  // On touch screens, with no hover, the selected word keeps its box open.
+  const [touchOnly, setTouchOnly] = useState(false);
+  const touchRef = useRef(false);
+  touchRef.current = touchOnly;
   const closing = useRef(0);
   const inside = useRef(false);
   const [search, setSearch] = useState("");
@@ -113,7 +117,8 @@ export function AllWordsGraph({ terms, links }: { terms: Term[]; links: WordLink
     placed.current = list;
     // The meaning box sits above its word (below if there is no room) and follows it as the cloud moves.
     const box = peekBox.current;
-    const peekAt = peekRef.current ? list.find((q) => q.node.id === peekRef.current) : undefined;
+    const shownId = peekRef.current ?? (touchRef.current ? selectedRef.current : undefined);
+    const peekAt = shownId ? list.find((q) => q.node.id === shownId) : undefined;
     if (box && peekAt) {
       const gap = radiusOf(peekAt.node) * Math.sqrt(peekAt.scale) * 1.7 + 6;
       const [w, h] = [box.offsetWidth, box.offsetHeight];
@@ -284,6 +289,10 @@ export function AllWordsGraph({ terms, links }: { terms: Term[]; links: WordLink
   }
 
   useEffect(() => {
+    setTouchOnly(window.matchMedia("(hover: none)").matches);
+  }, []);
+
+  useEffect(() => {
     still.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const style = getComputedStyle(document.documentElement);
     const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
@@ -339,17 +348,20 @@ export function AllWordsGraph({ terms, links }: { terms: Term[]; links: WordLink
   const drag = useRef<{ node?: SimNode; scale: number; x: number; y: number; moved: boolean; pinch?: number }>({ scale: 1, x: 0, y: 0, moved: false });
 
   /** The nearest word under the pointer. */
-  /** The nearest word under the pointer, among `only` when given. */
-  function nodeAt(event: { clientX: number; clientY: number }, only?: Set<string>) {
+  /** The nearest word under the pointer, among `only` when given. Fingers get a larger target. */
+  function nodeAt(event: { clientX: number; clientY: number; pointerType?: string }, only?: Set<string>) {
+    const slack = event.pointerType === "touch" || event.pointerType === "pen" ? 18 : 6;
     const rect = canvas.current!.getBoundingClientRect();
     const [x, y] = [event.clientX - rect.left, event.clientY - rect.top];
-    let best: Placed | undefined;
+    let best: { p: Placed; d: number } | undefined;
     for (const p of placed.current) {
       if (only && !only.has(p.node.id)) continue;
-      const r = radiusOf(p.node) * Math.sqrt(p.scale) + 6;
-      if (Math.hypot(p.x - x, p.y - y) < r && (!best || p.depth < best.depth)) best = p;
+      const d = Math.hypot(p.x - x, p.y - y);
+      // Within reach, the closest dot wins; among equally close ones, the nearest in depth.
+      if (d < radiusOf(p.node) * Math.sqrt(p.scale) + slack && (!best || d < best.d - 2 || (Math.abs(d - best.d) <= 2 && p.depth < best.p.depth)))
+        best = { p, d };
     }
-    return best;
+    return best?.p;
   }
 
   /** The selected word and its related words, or nothing when no word is selected. */
@@ -467,8 +479,9 @@ export function AllWordsGraph({ terms, links }: { terms: Term[]; links: WordLink
     if (d.node) {
       d.node.fixed = false;
       if (!d.moved) {
+        // On touch screens the selected word's box stays open until empty space or another word is tapped.
+        setPeek(undefined);
         turnTo(d.node.id);
-        if (event.pointerType !== "mouse") openPeek(d.node.id);
       }
     } else if (!d.moved) {
       setSelected(undefined);
@@ -545,6 +558,8 @@ export function AllWordsGraph({ terms, links }: { terms: Term[]; links: WordLink
   }
 
   const unlinked = terms.length - linkedIds.size;
+  // The box shows the word being pointed at, or else the selected word.
+  const shown = peek ?? (touchOnly ? selected : undefined);
 
   return (
     <div className="space-y-3">
@@ -589,7 +604,9 @@ export function AllWordsGraph({ terms, links }: { terms: Term[]; links: WordLink
           onPointerUp={up}
           onPointerCancel={up}
           onPointerEnter={(e) => e.pointerType === "mouse" && (inside.current = true)}
-          onPointerLeave={() => {
+          onPointerLeave={(e) => {
+            // A finger lifting also counts as leaving; only a mouse moving away should close the box.
+            if (e.pointerType !== "mouse") return;
             inside.current = false;
             hover.current = undefined;
             closePeek();
@@ -608,7 +625,7 @@ export function AllWordsGraph({ terms, links }: { terms: Term[]; links: WordLink
             </button>
           ))}
         </div>
-        {peek && info.get(peek) && (
+        {shown && info.get(shown) && (
           <div
             ref={peekBox}
             className="invisible absolute top-0 left-0 z-10 w-60 rounded-xl border border-line bg-surface px-3.5 py-3 shadow-md"
@@ -625,9 +642,9 @@ export function AllWordsGraph({ terms, links }: { terms: Term[]; links: WordLink
               if (e.pointerType === "mouse") closePeek();
             }}
           >
-            <p className="font-serif text-lg leading-tight break-words">{info.get(peek)!.term}</p>
-            {info.get(peek)!.meaning && <p className="mt-1 line-clamp-4 text-sm text-muted">{info.get(peek)!.meaning}</p>}
-            <Link href={`/words/${peek}`} className="link mt-2 inline-block text-sm">Open word</Link>
+            <p className="font-serif text-lg leading-tight break-words">{info.get(shown)!.term}</p>
+            {info.get(shown)!.meaning && <p className="mt-1 line-clamp-4 text-sm text-muted">{info.get(shown)!.meaning}</p>}
+            <Link href={`/words/${shown}`} className="link mt-2 inline-block text-sm">Open word</Link>
           </div>
         )}
         <p className="pointer-events-none absolute bottom-2 left-3 flex gap-4 text-xs text-muted" aria-hidden>
