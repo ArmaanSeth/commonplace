@@ -150,7 +150,7 @@ export function WordList({ words }: { words: Word[] }) {
                       <Familiarity word={word} />
                     </span>
                   </span>
-                  <span className="mt-1 line-clamp-1 text-[0.95rem] break-words text-muted">{meaning.definition}</span>
+                  <span data-lookup className="mt-1 line-clamp-1 text-[0.95rem] break-words text-muted">{meaning.definition}</span>
                   {word.lookupCount > 0 && (
                     <span className="mt-1 block text-xs text-faint">looked up {word.lookupCount}×</span>
                   )}

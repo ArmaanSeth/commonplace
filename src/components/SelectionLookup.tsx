@@ -2,9 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { cleanSelection } from "@/lib/text";
 
-type Offer = { term: string; text: string; x: number; y: number; menu: boolean };
+type Offer = { term: string; text: string; x: number; y: number; menu: boolean; host?: Element };
 
 const LOOKUP_AREA = "[data-lookup]";
 const areaOf = (node: Node | null) => (node instanceof Element ? node : node?.parentElement)?.closest(LOOKUP_AREA) ?? null;
@@ -46,34 +47,38 @@ export function SelectionLookup() {
   const [offer, setOffer] = useState<Offer>();
   const box = useRef<HTMLDivElement>(null);
   const timer = useRef<number>(undefined);
+  // What the person last used, which decides between a menu and a button. A screen size or
+  // a media query can't tell, because laptops with touch screens have both.
+  const pointer = useRef("");
 
   const close = useCallback(() => setOffer(undefined), []);
 
   useEffect(() => {
-    const touch = () => window.matchMedia("(pointer: coarse)").matches;
-
     // Touch screens: a held word becomes a selection, and a button appears beneath it.
     function selectionChanged() {
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => {
-        if (!touch()) return;
+        if (pointer.current !== "touch" && pointer.current !== "pen") return;
         const selection = window.getSelection();
         const area = areaOf(selection?.anchorNode ?? null);
         const term = selection && !selection.isCollapsed && area && areaOf(selection.focusNode) === area ? cleanSelection(selection.toString()) : undefined;
-        if (!term || !selection) return close();
+        if (!term || !selection || !area) return close();
         const rect = selection.getRangeAt(0).getBoundingClientRect();
-        setOffer({ term, text: selection.toString(), x: rect.left + rect.width / 2, y: rect.bottom + 12, menu: false });
+        setOffer({ term, text: selection.toString(), x: rect.left + rect.width / 2, y: rect.bottom + 12, menu: false, host: area.closest("dialog") ?? undefined });
       }, 250);
     }
 
     // Mouse: a menu instead of the browser's, with copy kept.
     function contextMenu(event: MouseEvent) {
-      if (touch() || !areaOf(event.target as Node)) return;
+      const area = areaOf(event.target as Node);
+      if (!area || pointer.current === "touch" || pointer.current === "pen") return;
       const selection = window.getSelection();
+      const hit = (range: Range) =>
+        [...range.getClientRects()].some((b) => event.clientX >= b.left && event.clientX <= b.right && event.clientY >= b.top && event.clientY <= b.bottom);
       let range = selection && !selection.isCollapsed && areaOf(selection.anchorNode) ? selection.getRangeAt(0) : undefined;
       if (range && !cleanSelection(range.toString())) range = undefined;
       // Right-clicking a word that is not selected selects it.
-      if (!range || !range.getClientRects().length || ![...range.getClientRects()].some((b) => event.clientX >= b.left && event.clientX <= b.right && event.clientY >= b.top && event.clientY <= b.bottom)) {
+      if (!range || !hit(range)) {
         range = wordAt(event.clientX, event.clientY);
         if (range) {
           selection?.removeAllRanges();
@@ -83,17 +88,18 @@ export function SelectionLookup() {
       const term = range && cleanSelection(range.toString());
       if (!range || !term) return;
       event.preventDefault();
-      setOffer({ term, text: range.toString(), x: event.clientX, y: event.clientY, menu: true });
+      setOffer({ term, text: range.toString(), x: event.clientX, y: event.clientY, menu: true, host: area.closest("dialog") ?? undefined });
     }
 
-    const away = (event: Event) => {
+    const down = (event: PointerEvent) => {
+      pointer.current = event.pointerType;
       if (!box.current?.contains(event.target as Node)) close();
     };
     const escape = (event: KeyboardEvent) => event.key === "Escape" && close();
 
     document.addEventListener("selectionchange", selectionChanged);
     document.addEventListener("contextmenu", contextMenu);
-    document.addEventListener("pointerdown", away);
+    document.addEventListener("pointerdown", down, true);
     document.addEventListener("keydown", escape);
     window.addEventListener("scroll", close, { capture: true, passive: true });
     window.addEventListener("resize", close);
@@ -101,21 +107,17 @@ export function SelectionLookup() {
       window.clearTimeout(timer.current);
       document.removeEventListener("selectionchange", selectionChanged);
       document.removeEventListener("contextmenu", contextMenu);
-      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("pointerdown", down, true);
       document.removeEventListener("keydown", escape);
       window.removeEventListener("scroll", close, { capture: true });
       window.removeEventListener("resize", close);
     };
   }, [close]);
 
-  // A popover sits in the top layer, so it also shows above an open dialog.
+  // A popover sits in the top layer, so it shows above a dialog.
   useEffect(() => {
     const element = box.current;
-    if (!element) return;
-    if (!offer) {
-      if (element.matches(":popover-open")) element.hidePopover();
-      return;
-    }
+    if (!offer || !element) return;
     if (!element.matches(":popover-open")) element.showPopover();
     // Keep the whole thing on screen.
     const { width, height } = element.getBoundingClientRect();
@@ -140,33 +142,36 @@ export function SelectionLookup() {
     close();
   }
 
-  return (
+  if (!offer) return null;
+
+  return createPortal(
     <div
       ref={box}
       popover="manual"
       tabIndex={-1}
       // The page-wide focus ring would outline the whole menu; its items show their own.
       style={{ outline: "none" }}
-      role={offer?.menu ? "menu" : undefined}
+      role={offer.menu ? "menu" : undefined}
       aria-label="Look up"
       className="fixed inset-auto m-0 max-w-[min(22rem,calc(100vw-1rem))] overflow-visible border-0 bg-transparent p-0 text-ink"
     >
-      {offer &&
-        (offer.menu ? (
-          <div className="sheet min-w-44 overflow-hidden py-1 shadow-xl">
-            <button role="menuitem" className="block w-full cursor-pointer truncate px-4 py-2.5 text-left font-medium hover:bg-wash focus-visible:-outline-offset-2" onClick={lookUp}>
-              Look up “{offer.term}”
-            </button>
-            <button role="menuitem" className="block w-full cursor-pointer px-4 py-2.5 text-left hover:bg-wash focus-visible:-outline-offset-2" onClick={copy}>
-              Copy
-            </button>
-          </div>
-        ) : (
-          // Keeping the pointer down on the button keeps the text selected until the tap lands.
-          <button className="btn max-w-full py-2.5 text-sm shadow-xl select-none" onPointerDown={(event) => event.preventDefault()} onClick={lookUp}>
-            <span className="truncate">Look up “{offer.term}”</span>
+      {offer.menu ? (
+        <div className="sheet min-w-44 overflow-hidden py-1 shadow-xl">
+          <button role="menuitem" className="block w-full cursor-pointer truncate px-4 py-2.5 text-left font-medium hover:bg-wash focus-visible:-outline-offset-2" onClick={lookUp}>
+            Look up “{offer.term}”
           </button>
-        ))}
-    </div>
+          <button role="menuitem" className="block w-full cursor-pointer px-4 py-2.5 text-left hover:bg-wash focus-visible:-outline-offset-2" onClick={copy}>
+            Copy
+          </button>
+        </div>
+      ) : (
+        // Keeping the pointer down on the button keeps the text selected until the tap lands.
+        <button className="btn max-w-full py-2.5 text-sm shadow-xl select-none" onPointerDown={(event) => event.preventDefault()} onClick={lookUp}>
+          <span className="truncate">Look up “{offer.term}”</span>
+        </button>
+      )}
+    </div>,
+    // Inside an open dialog, so the dialog does not make it unclickable.
+    offer.host ?? document.body,
   );
 }
