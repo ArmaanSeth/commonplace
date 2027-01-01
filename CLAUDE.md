@@ -25,7 +25,7 @@ Next 16 differs from older versions; its docs are in `node_modules/next/dist/doc
 - Without `DATABASE_URL`, `src/lib/db/client.ts` uses PGlite (embedded Postgres) in `.data/`. **`.data/` holds the user's real words: don't delete it, and don't open it from a second process.**
 - The connection is cached on `globalThis` and migrations run when it opens, so a new migration needs a dev server restart.
 - To check the app without touching that data, run a production build on another port with `MEMWORD_DATA_DIR` set to a scratch folder, plus `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`. Browse it on `127.0.0.1`, because cookies are shared across `localhost` ports.
-- Throwaway test logins are listed in `.env.example`.
+- For a login to test with, use the one demo account: `npm run seed:demo` creates it (with sample words and a streak) in `.data-demo/`, or in `MEMWORD_DATA_DIR`; the address and password are in `.env.example`. The script refuses to run when `DATABASE_URL` is set. Never create it on the live site.
 
 ## Architecture
 
