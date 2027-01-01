@@ -158,3 +158,22 @@ export const wordLinks = pgTable(
   },
   (t) => [uniqueIndex("word_links_pair_idx").on(t.userId, t.wordA, t.wordB)],
 );
+
+/** A phone or browser that has asked for the daily word. Several per person are allowed. */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    // The person's time zone and the hour (0 to 23) at which they want the word.
+    zone: text("zone").notNull(),
+    hour: integer("hour").notNull(),
+    // The local date of the last notification sent, so a day's word goes out once.
+    lastSentOn: text("last_sent_on"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("push_subscriptions_user_idx").on(t.userId)],
+);

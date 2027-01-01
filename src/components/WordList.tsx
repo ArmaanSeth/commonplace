@@ -8,6 +8,7 @@ import { normalizeTerm } from "@/lib/text";
 import type { Word } from "@/lib/types";
 import { Familiarity } from "./Familiarity";
 import { Page } from "./Masthead";
+import { Streak } from "./Streak";
 import { ViewSwitch } from "./ViewSwitch";
 import { WordPeek } from "./WordPeek";
 import { partLabel } from "./Senses";
@@ -80,6 +81,7 @@ export function WordList({ words }: { words: Word[] }) {
 
   return (
     <Page title="Your words" aside={<ViewSwitch current="list" />}>
+      <Streak />
       <form onSubmit={openFirst} role="search" className="relative">
         <svg viewBox="0 0 24 24" className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-faint" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden>
           <path d="M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm4.5 10.5L20 20" />

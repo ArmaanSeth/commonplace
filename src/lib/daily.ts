@@ -126,9 +126,14 @@ export type Daily = { term: string; meaning: Meaning };
 
 export const DAILY_COUNT = entries.length;
 
+/** The word for a calendar date, given as year, month (1 to 12) and day. */
+export function dailyWordOn(year: number, month: number, day: number): Daily {
+  const days = Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
+  const [term, partOfSpeech, definition, example] = entries[days % entries.length];
+  return { term, meaning: { partOfSpeech, definition, examples: [example] } };
+}
+
 /** The word for a calendar day, as the reader's own clock counts days. */
 export function dailyWord(date: Date): Daily {
-  const day = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000);
-  const [term, partOfSpeech, definition, example] = entries[day % entries.length];
-  return { term, meaning: { partOfSpeech, definition, examples: [example] } };
+  return dailyWordOn(date.getFullYear(), date.getMonth() + 1, date.getDate());
 }

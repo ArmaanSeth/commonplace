@@ -7,6 +7,7 @@ import { readKey } from "@/lib/gemini-key";
 import type { Question } from "@/lib/quiz/build";
 import type { Preferences, QuizType } from "@/lib/types";
 import { Page } from "./Masthead";
+import { Streak } from "./Streak";
 import { TypedAnswer } from "./TypedAnswer";
 
 const types: Record<QuizType, { label: string; hint: string }> = {
@@ -141,6 +142,7 @@ export function Quiz({ userId, available, preferences, wordCount }: {
             ))}
           </ul>
         )}
+        <Streak />
         {error && <p role="alert" className="text-bad">{error}</p>}
         <div className="flex flex-col gap-2 sm:flex-row">
           <button className="btn flex-1" onClick={start} disabled={busy}>Another round</button>

@@ -52,6 +52,20 @@ words, meanings, examples and sources come back unchanged, and JSON brings relat
 
 The button appears only when both are set.
 
+## Daily word notifications (optional)
+
+Each person can turn these on from Account, on each device, and pick the hour. It needs three things:
+
+1. A key pair: run `npm run vapid`, and set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` in Vercel.
+2. A secret: set `CRON_SECRET` in Vercel to any long random string.
+3. An hourly trigger. Vercel's free plan only runs a job once a day, so `.github/workflows/daily-word.yml`
+   does it: in the GitHub repository's Settings, Secrets and variables, Actions, add `APP_URL`
+   (the live address) and the same `CRON_SECRET`.
+
+Redeploy after setting the variables. Until the keys exist, Account says notifications aren't set up.
+On an iPhone the app must be added to the Home Screen first. GitHub pauses scheduled runs after
+60 days without activity in the repository.
+
 ## How the quiz picks words
 
 Each word has a score from -3 to +5: a right answer adds 1, a wrong one subtracts 1.

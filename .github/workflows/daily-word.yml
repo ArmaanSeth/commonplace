@@ -1,0 +1,24 @@
+# Asks the app, once an hour, to send the daily word to anyone whose time has come.
+# Does nothing until the APP_URL and CRON_SECRET repository secrets exist.
+name: Daily word notifications
+
+on:
+  schedule:
+    - cron: "5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send what is due
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "APP_URL and CRON_SECRET are not set, so nothing was sent."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 60 -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" "${APP_URL%/}/api/cron/daily-word"

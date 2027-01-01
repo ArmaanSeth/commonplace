@@ -6,7 +6,7 @@ export const partLabel = (part: string) => short[part.toLowerCase()] ?? part;
 /** Meanings set the way a dictionary sets them: numbered when there is more than one. */
 export function Senses({ meanings }: { meanings: Meaning[] }) {
   return (
-    <ol className="sheet divide-y divide-line px-5 sm:px-7">
+    <ol data-lookup className="sheet divide-y divide-line px-5 sm:px-7">
       {meanings.map((meaning, index) => (
         <li key={index} className="flex gap-4 py-5">
           {meanings.length > 1 && <span className="w-3 pt-0.5 font-serif text-lg text-faint">{index + 1}</span>}

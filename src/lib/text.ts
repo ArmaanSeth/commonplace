@@ -19,3 +19,13 @@ export function termPattern(term: string) {
 export const containsTerm = (text: string, term: string) => termPattern(term).test(text);
 
 export const blankTerm = (text: string, term: string) => text.replace(termPattern(term), "_____");
+
+/**
+ * The word or short phrase to look up from a piece of selected text, or undefined when the
+ * selection is not worth a lookup (too long, or no letters).
+ */
+export function cleanSelection(selected: string) {
+  const text = normalizeTerm(selected).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+  if (!text || text.length > 40 || text.split(" ").length > 3 || !/\p{L}/u.test(text)) return undefined;
+  return text;
+}
