@@ -145,9 +145,11 @@ export function SelectionLookup() {
       ref={box}
       popover="manual"
       tabIndex={-1}
+      // The page-wide focus ring would outline the whole menu; its items show their own.
+      style={{ outline: "none" }}
       role={offer?.menu ? "menu" : undefined}
       aria-label="Look up"
-      className="fixed inset-auto m-0 max-w-[min(22rem,calc(100vw-1rem))] overflow-visible border-0 bg-transparent p-0 text-ink outline-none"
+      className="fixed inset-auto m-0 max-w-[min(22rem,calc(100vw-1rem))] overflow-visible border-0 bg-transparent p-0 text-ink"
     >
       {offer &&
         (offer.menu ? (
