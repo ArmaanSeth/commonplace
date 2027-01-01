@@ -4,13 +4,15 @@
 // and refuses to run against a hosted database. Run the app on it with:
 //   $env:MEMWORD_DATA_DIR=".data-demo"; npm run dev
 import { mkdirSync } from "node:fs";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { createAuth } from "../src/lib/auth";
 import { createEmbeddedDb } from "../src/lib/db/client";
 import { lookupEvents, user, words } from "../src/lib/db/schema";
 import { createWord, recordAnswer } from "../src/lib/db/words";
 
-export const DEMO = { email: "demo@example.test", password: "demo-password-1", name: "Demo" };
+// Sign-in needs an email address and a password of at least 8 characters, so these are as short as it allows.
+export const DEMO = { email: "user@example.test", password: "pwd12345", name: "User" };
+const OLD_DEMO_EMAILS = ["demo@example.test"];
 
 if (process.env.DATABASE_URL) {
   console.error("DATABASE_URL is set. The demo account is for the local database only, so nothing was changed.");
@@ -21,6 +23,9 @@ const dir = process.env.MEMWORD_DATA_DIR ?? ".data-demo";
 mkdirSync(dir, { recursive: true });
 const db = await createEmbeddedDb(`${dir}/pglite`);
 const auth = createAuth(db);
+
+// An earlier version of this script used another login. Its demo data is disposable.
+await db.delete(user).where(inArray(user.email, OLD_DEMO_EMAILS));
 
 const [existing] = await db.select().from(user).where(eq(user.email, DEMO.email));
 if (existing) {
