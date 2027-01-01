@@ -16,7 +16,8 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "vercel-build": "tsx scripts/migrate.ts && next build",
     "vapid": "web-push generate-vapid-keys",
-    "seed:demo": "tsx scripts/seed-demo.ts"
+    "seed:demo": "tsx scripts/seed-demo.ts",
+    "demo": "node scripts/demo.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
